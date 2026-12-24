@@ -13,11 +13,6 @@
 <style>
 * {box-sizing:border-box}
 body {margin:0 auto;padding:0 clamp(20px,5vw,52px) 6rem;max-width:860px;color:#212626;background:#fffefa}
-nav {display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:22px 0;border-bottom:1px solid #d6deda;font:14px/1.4 system-ui,sans-serif;user-select:none}
-button {border:1px solid #205954;border-radius:7px;padding:10px 15px;font:inherit;font-weight:550;color:#205954;background:transparent;cursor:pointer}
-button:first-child {color:white;background:#205954}
-button:hover {box-shadow:0 0 0 3px #20595420}
-output {color:#205954}
 article {font:clamp(18px,2vw,21px)/1.6 Georgia,"Times New Roman",serif;overflow-wrap:break-word}
 h1,h2 {line-height:1.13;text-wrap:balance;letter-spacing:-.02em}
 h1 {font-size:clamp(37px,5.6vw,58px);margin:1em 0 .35em}
@@ -33,15 +28,10 @@ a:target {background:#ffe7a0}
 hr {border:0;border-top:1px solid #d6deda;margin:2em 0}
 section,hr+h2+p {font-size:.86em;line-height:1.55}
 section h2,hr+h2 {font-size:1.25em}
-@media print {nav {display:none} body {padding:0;background:white} article {font-size:11pt} h1 {font-size:24pt} h2 {break-after:avoid}}
+@media print {body {padding:0;background:white} article {font-size:11pt} h1 {font-size:24pt} h2 {break-after:avoid}}
 </style>
 </head>
 <body>
-<nav hidden style="display:none" aria-label="Copie">
-<button type="button" id="rich">Copier l’article</button>
-<button type="button" id="html">Copier le code HTML</button>
-<output aria-live="polite"></output>
-</nav>
 <article>
 <h1>Capacités, remplacement et pouvoir</h1>
 <p><em>Que devient notre pouvoir quand personne n’a plus besoin de nos cerveaux ?</em></p>
@@ -139,62 +129,5 @@ section h2,hr+h2 {font-size:1.25em}
 
 </section>
 </article>
-<script>
-const article = document.querySelector('article');
-const bar = document.querySelector('nav');
-bar.hidden = false;
-bar.style.removeProperty('display');
-const statusLine = document.querySelector('output');
-function selectArticle() {
-  const range = document.createRange();
-  range.selectNodeContents(article);
-  const selection = window.getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
-}
-async function copyArticle(source) {
-  const html = article.innerHTML.trim();
-  const text = source ? html : article.innerText;
-  const success = source ? 'Code HTML copié' : 'Article copié avec ses liens';
-  try {
-    if (source) await navigator.clipboard.writeText(text);
-    else await navigator.clipboard.write([new ClipboardItem({
-      'text/html': new Blob([html], {type:'text/html'}),
-      'text/plain': new Blob([text], {type:'text/plain'})
-    })]);
-    statusLine.textContent = success;
-  } catch {
-    selectArticle();
-    let handled = false;
-    function fill(event) {
-      if (!event.clipboardData) return;
-      event.preventDefault();
-      event.clipboardData.setData('text/plain', text);
-      if (!source) event.clipboardData.setData('text/html', html);
-      handled = true;
-    }
-    document.addEventListener('copy', fill);
-    let copied = false;
-    try { copied = document.execCommand('copy') && handled; } catch {}
-    document.removeEventListener('copy', fill);
-    if (copied) {
-      window.getSelection().removeAllRanges();
-      statusLine.textContent = success;
-    } else {
-      if (source) {
-        const box = document.createElement('textarea');
-        box.value = html;
-        box.style.width = '100%';
-        bar.append(box);
-        box.select();
-        box.onblur = () => box.remove();
-      }
-      statusLine.textContent = 'Appuyez sur ⌘C ou Ctrl+C';
-    }
-  }
-}
-document.getElementById('rich').onclick = () => copyArticle(false);
-document.getElementById('html').onclick = () => copyArticle(true);
-</script>
 </body>
 </html>
